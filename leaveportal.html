@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeaveDesk — Student Leave Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --ink-soft: #3d3d5c;
+    --paper: #f5f2eb;
+    --paper-deep: #ece8df;
+    --accent: #c94040;
+    --accent-soft: #f0d5d5;
+    --gold: #c49a3c;
+    --gold-soft: #f5eddb;
+    --green: #2d7a4f;
+    --green-soft: #d4eddf;
+    --border: rgba(26,26,46,0.12);
+    --shadow: 0 4px 32px rgba(26,26,46,0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── AUTH SCREEN  */
+  #auth-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ink);
+    position: relative;
+    overflow: hidden;
+  }
+
+  #auth-screen::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 80% at 20% 50%, rgba(196,154,60,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 60% at 80% 30%, rgba(201,64,64,0.07) 0%, transparent 70%);
+  }
+
+  .auth-card {
+    background: var(--paper);
+    border-radius: 4px;
+    padding: 56px 52px;
+    width: 420px;
+    position: relative;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+    animation: slideUp 0.6s cubic-bezier(.22,.68,0,1.2) both;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(32px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .auth-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+  .auth-logo span { color: var(--accent); }
+  .auth-sub {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 36px;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+  }
+
+  .role-tabs {
+    display: flex;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  .role-tab {
+    flex: 1;
+    padding: 11px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    color: var(--ink-soft);
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .role-tab.active {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .form-group { margin-bottom: 18px; }
+  .form-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 7px;
+  }
+  .form-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    background: #fff;
+    color: var(--ink);
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .form-input:focus { border-color: var(--ink); }
+
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: background 0.2s, transform 0.1s;
+    margin-top: 8px;
+  }
+  .btn-primary:hover { background: var(--ink-soft); }
+  .btn-primary:active { transform: scale(0.99); }
+
+  .auth-hint {
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin-top: 18px;
+    text-align: center;
+    line-height: 1.8;
+  }
+  .auth-hint strong { color: var(--ink); }
+
+  /* ── APP SHELL ───────────────────────────── */
+  #app { display: none; flex-direction: column; min-height: 100vh; }
+
+  header {
+    background: var(--ink);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 40px;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .header-logo span { color: var(--gold); }
+  .header-right { display: flex; align-items: center; gap: 20px; }
+  .user-badge {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px;
+  }
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px; color: var(--ink);
+  }
+  .logout-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .logout-btn:hover { background: rgba(255,255,255,0.18); }
+
+  .main-content {
+    flex: 1;
+    padding: 40px;
+    max-width: 1000px;
+    margin: 0 auto;
+    width: 100%;
+    animation: fadeIn 0.4s ease both;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .page-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .page-sub {
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-bottom: 36px;
+    font-weight: 300;
+  }
+
+  /* ── STATS BAR ───────────────────────────── */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 36px;
+  }
+  .stat-card {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 24px;
+  }
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label { font-size: 12px; color: var(--ink-soft); font-weight: 500; letter-spacing: 0.5px; }
+  .stat-pending .stat-num { color: var(--gold); }
+  .stat-approved .stat-num { color: var(--green); }
+  .stat-rejected .stat-num { color: var(--accent); }
+
+  /* ── LEAVE FORM ──────────────────────────── */
+  .section-card {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    padding: 32px;
+    margin-bottom: 28px;
+  }
+  .section-heading {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1.5px solid var(--border);
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .form-grid .full { grid-column: 1 / -1; }
+
+  select.form-input { appearance: none; cursor: pointer; }
+  textarea.form-input { resize: vertical; min-height: 100px; line-height: 1.6; }
+
+  .file-drop {
+    border: 2px dashed var(--border);
+    border-radius: 4px;
+    padding: 28px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    background: var(--paper);
+    position: relative;
+  }
+  .file-drop:hover { border-color: var(--ink); background: var(--paper-deep); }
+  .file-drop input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .file-drop-icon { font-size: 28px; margin-bottom: 8px; }
+  .file-drop-text { font-size: 13px; color: var(--ink-soft); }
+  .file-drop-text strong { color: var(--ink); }
+
+  .file-selected {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--paper);
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  .file-selected.show { display: flex; }
+  .file-icon { font-size: 20px; }
+
+  .submit-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+  .btn-submit {
+    padding: 13px 36px;
+    background: var(--ink);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn-submit:hover { background: var(--accent); }
+  .btn-submit:active { transform: scale(0.99); }
+
+  /* ── LEAVE TABLE ─────────────────────────── */
+  .filter-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .filter-chip {
+    padding: 7px 16px;
+    border-radius: 50px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--ink-soft);
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .filter-chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .filter-chip:hover:not(.active) { border-color: var(--ink); color: var(--ink); }
+
+  .leave-table { width: 100%; border-collapse: collapse; }
+  .leave-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding: 12px 16px;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .leave-table td {
+    padding: 16px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .leave-table tr:last-child td { border-bottom: none; }
+  .leave-table tr:hover td { background: var(--paper); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .badge-pending  { background: var(--gold-soft);  color: #8a6820; }
+  .badge-approved { background: var(--green-soft); color: var(--green); }
+  .badge-rejected { background: var(--accent-soft); color: var(--accent); }
+
+  .action-btns { display: flex; gap: 8px; }
+  .btn-approve, .btn-reject, .btn-view {
+    padding: 6px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .btn-approve { background: var(--green-soft); color: var(--green); }
+  .btn-approve:hover { background: var(--green); color: #fff; }
+  .btn-reject  { background: var(--accent-soft); color: var(--accent); }
+  .btn-reject:hover  { background: var(--accent); color: #fff; }
+  .btn-view    { background: var(--paper-deep); color: var(--ink); }
+  .btn-view:hover    { background: var(--ink); color: #fff; }
+
+  /* ── MODAL ───────────────────────────────── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(26,26,46,0.55);
+    display: none; align-items: center; justify-content: center;
+    z-index: 200;
+    backdrop-filter: blur(3px);
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 4px;
+    padding: 40px;
+    width: 520px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: slideUp 0.35s cubic-bezier(.22,.68,0,1.2) both;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.25);
+  }
+  .modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .modal-close {
+    background: none; border: none; font-size: 22px;
+    cursor: pointer; color: var(--ink-soft); line-height: 1;
+    padding: 2px 6px;
+  }
+  .modal-close:hover { color: var(--accent); }
+
+  .modal-detail { margin-bottom: 14px; }
+  .modal-detail-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+  }
+  .modal-detail-value { font-size: 14px; color: var(--ink); line-height: 1.6; }
+
+  .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+
+  .modal-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1.5px solid var(--border);
+  }
+  .modal-actions .btn-approve,
+  .modal-actions .btn-reject {
+    flex: 1; padding: 12px;
+    font-size: 14px;
+    border-radius: 4px;
+  }
+
+  .comment-area {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    resize: none;
+    min-height: 80px;
+    outline: none;
+    margin-top: 16px;
+    color: var(--ink);
+  }
+  .comment-area:focus { border-color: var(--ink); }
+
+  /* ── TOAST ───────────────────────────────── */
+  .toast {
+    position: fixed;
+    bottom: 28px; right: 28px;
+    background: var(--ink);
+    color: #fff;
+    padding: 14px 22px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 999;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    animation: slideInRight 0.3s ease both;
+  }
+  .toast.show { display: flex; }
+  .toast.success { background: var(--green); }
+  .toast.error   { background: var(--accent); }
+
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(24px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ── EMPTY STATE ─────────────────────────── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--ink-soft);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-text { font-size: 14px; font-weight: 300; }
+
+  .doc-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    background: var(--paper);
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .doc-badge:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">Leave<span>Desk</span></div>
+    <div class="auth-sub">Student Leave Management Portal</div>
+    <div class="auth-sub">Sri Pratap College, Srinagar</div>
+
+    <div class="role-tabs">
+      <button class="role-tab active" onclick="setRole('student')">Student</button>
+      <button class="role-tab" onclick="setRole('teacher')">Teacher</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Username(first name)</label>
+      <input class="form-input" id="login-username" type="text" placeholder="Enter your username">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password(roll no.)</label>
+      <input class="form-input" id="login-password" type="password" placeholder="Enter your password">
+    </div>
+
+    <button class="btn-primary" onclick="login()">Sign In</button>
+
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div class="header-logo">Leave<span>Desk</span></div>
+    <div class="header-right">
+      <div class="user-badge">
+        <div class="avatar" id="header-avatar">FB</div>
+        <span id="header-name" style="font-size:13px;"></span>
+      </div>
+      <button class="logout-btn" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- STUDENT VIEW -->
+  <div class="main-content" id="student-view" style="display:none;">
+    <div class="page-title">My Leave Applications</div>
+    <div class="page-sub">Submit and track your leave requests.</div>
+
+    <div class="stats-bar">
+      <div class="stat-card stat-pending">
+        <div class="stat-num" id="s-pending">0</div>
+        <div class="stat-label">Pending</div>
+      </div>
+      <div class="stat-card stat-approved">
+        <div class="stat-num" id="s-approved">0</div>
+        <div class="stat-label">Approved</div>
+      </div>
+      <div class="stat-card stat-rejected">
+        <div class="stat-num" id="s-rejected">0</div>
+        <div class="stat-label">Rejected</div>
+      </div>
+    </div>
+
+    <!-- Apply Form -->
+    <div class="section-card">
+      <div class="section-heading">New Leave Application</div>
+      <div class="form-grid">
+        <div>
+          <label class="form-label">Leave Type</label>
+          <select class="form-input" id="leave-type">
+            <option value="">Select type…</option>
+            <option>Medical Leave</option>
+            <option>Personal Leave</option>
+            <option>Family Emergency</option>
+            <option>Academic Event</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Assigned Teacher</label>
+          <select class="form-input" id="leave-teacher">
+            <option value="">Select teacher…</option>
+            <option>Dr. Waseem Zargar</option>
+            <option>Mr. Moin Manzoor</option>
+            <option>Mr. Owais Ali</option>
+            <option>Ms. Mehwish</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">From Date</label>
+          <input class="form-input" id="leave-from" type="date">
+        </div>
+        <div>
+          <label class="form-label">To Date</label>
+          <input class="form-input" id="leave-to" type="date">
+        </div>
+        <div class="full">
+          <label class="form-label">Reason for Leave</label>
+          <textarea class="form-input" id="leave-reason" placeholder="Briefly explain the reason for your leave request…"></textarea>
+        </div>
+        <div class="full">
+          <label class="form-label">Supporting Document <span style="color:var(--ink-soft);font-weight:300;">(optional)</span></label>
+          <div class="file-drop">
+            <input type="file" id="doc-upload" accept=".pdf,.jpg,.jpeg,.png" onchange="handleFile(this)">
+            <div class="file-drop-icon">📎</div>
+            <div class="file-drop-text"><strong>Click to upload</strong> or drag a file here<br>PDF, JPG, PNG accepted</div>
+          </div>
+          <div class="file-selected" id="file-selected">
+            <span class="file-icon">📄</span>
+            <span id="file-name-display">—</span>
+          </div>
+        </div>
+      </div>
+      <div class="submit-row">
+        <button class="btn-submit" onclick="submitLeave()">Submit Application →</button>
+      </div>
+    </div>
+
+    <!-- My Applications -->
+    <div class="section-card">
+      <div class="section-heading">Application History</div>
+      <div id="student-table-wrap"></div>
+    </div>
+  </div>
+
+  <!-- TEACHER VIEW -->
+  <div class="main-content" id="teacher-view" style="display:none;">
+    <div class="page-title">Leave Review Dashboard</div>
+    <div class="page-sub">Review and manage student leave requests.</div>
+
+    <div class="stats-bar">
+      <div class="stat-card stat-pending">
+        <div class="stat-num" id="t-pending">0</div>
+        <div class="stat-label">Awaiting Review</div>
+      </div>
+      <div class="stat-card stat-approved">
+        <div class="stat-num" id="t-approved">0</div>
+        <div class="stat-label">Approved</div>
+      </div>
+      <div class="stat-card stat-rejected">
+        <div class="stat-num" id="t-rejected">0</div>
+        <div class="stat-label">Rejected</div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-heading">All Applications</div>
+      <div class="filter-row">
+        <button class="filter-chip active" onclick="filterLeaves('all', this)">All</button>
+        <button class="filter-chip" onclick="filterLeaves('Pending', this)">Pending</button>
+        <button class="filter-chip" onclick="filterLeaves('Approved', this)">Approved</button>
+        <button class="filter-chip" onclick="filterLeaves('Rejected', this)">Rejected</button>
+      </div>
+      <div id="teacher-table-wrap"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Leave Details</div>
+      <button class="modal-close" onclick="hideModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toast-icon">✓</span>
+  <span id="toast-msg">Done!</span>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────
+const USERS = {
+  student: { password:'pass123', name:'Fahjid Bhat', role:'student', initials:'FB' },
+  teacher: { password:'pass123', name:'Dr. Waseem Zargar', role:'teacher', initials:'WZ' }
+};
+
+let currentUser = null;
+let selectedRole = 'student';
+let selectedDoc  = null;
+let filterState  = 'all';
+
+
+// ── AUTH ──────────────────────────────────────────
+function setRole(role) {
+  selectedRole = role;
+  document.querySelectorAll('.role-tab').forEach((t,i) =>
+    t.classList.toggle('active', (role==='student'&&i===0)||(role==='teacher'&&i===1))
+  );
+}
+
+async function login() {
+  const username = document.getElementById('login-username').value;
+  const password = document.getElementById('login-password').value;
+
+  try {
+    const res = await fetch('http://127.0.0.1:5000/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json();
+
+    if (!data.success) {
+      showToast('Invalid credentials', 'error');
+      return;
+    }
+
+    currentUser = data.user;
+
+    // Hide login screen
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+
+    document.getElementById('header-name').textContent = currentUser.name;
+
+    // Show correct dashboard
+    if (currentUser.role === 'student') {
+      document.getElementById('student-view').style.display = 'block';
+    } else {
+      document.getElementById('teacher-view').style.display = 'block';
+    }
+
+    // LOAD DATA FROM BACKEND
+    loadLeaves();
+
+  } catch (err) {
+    console.error(err);
+    showToast('Server error', 'error');
+  }
+}
+
+function logout() {
+  currentUser = null;
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('student-view').style.display = 'none';
+  document.getElementById('teacher-view').style.display = 'none';
+  document.getElementById('login-username').value = '';
+  document.getElementById('login-password').value = '';
+  filterState = 'all';
+}
+
+// ── FILE ──────────────────────────────────────────
+function handleFile(input) {
+  if (input.files && input.files[0]) {
+    selectedDoc = input.files[0];
+    document.getElementById('file-name-display').textContent = selectedDoc.name;
+    document.getElementById('file-selected').classList.add('show');
+  }
+}
+
+// ── SUBMIT LEAVE ──────────────────────────────────
+async function submitLeave() {
+  const formData = new FormData();
+
+  formData.append("student", currentUser.name);
+  formData.append("type", document.getElementById('leave-type').value);
+  formData.append("teacher", document.getElementById('leave-teacher').value);
+  formData.append("from", document.getElementById('leave-from').value);
+  formData.append("to", document.getElementById('leave-to').value);
+  formData.append("reason", document.getElementById('leave-reason').value);
+
+  if (selectedDoc) {
+    formData.append("file", selectedDoc);
+  }
+
+  await fetch('http://127.0.0.1:5000/leave', {
+    method: 'POST',
+    body: formData
+  });
+
+  loadLeaves();
+}
+// ── STUDENT RENDER ────────────────────────────────
+function renderStudentView() {
+  const myLeaves = leaves.filter(l => l.student === currentUser.name);
+  document.getElementById('s-pending').textContent  = myLeaves.filter(l=>l.status==='Pending').length;
+  document.getElementById('s-approved').textContent = myLeaves.filter(l=>l.status==='Approved').length;
+  document.getElementById('s-rejected').textContent = myLeaves.filter(l=>l.status==='Rejected').length;
+
+  const wrap = document.getElementById('student-table-wrap');
+  if (!myLeaves.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No applications yet. Submit one above!</div></div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <table class="leave-table">
+      <thead><tr>
+        <th>Type</th><th>Dates</th><th>Teacher</th><th>Status</th><th>Actions</th>
+      </tr></thead>
+      <tbody>${myLeaves.map(l => `
+        <tr>
+          <td><strong>${l.type}</strong><br><span style="font-size:11px;color:var(--ink-soft)">Submitted ${l.submitted}</span></td>
+          <td>${fmt(l.from)} → ${fmt(l.to)}</td>
+          <td>${l.teacher}</td>
+          <td>${badge(l.status)}</td>
+          <td><button class="btn-view" onclick="viewLeave(${l.id}, 'student')">View</button></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ── TEACHER RENDER ────────────────────────────────
+function renderTeacherView() {
+  document.getElementById('t-pending').textContent  = leaves.filter(l=>l.status==='Pending').length;
+  document.getElementById('t-approved').textContent = leaves.filter(l=>l.status==='Approved').length;
+  document.getElementById('t-rejected').textContent = leaves.filter(l=>l.status==='Rejected').length;
+
+  const filtered = filterState === 'all' ? leaves : leaves.filter(l=>l.status===filterState);
+  const wrap = document.getElementById('teacher-table-wrap');
+  if (!filtered.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">No applications in this category.</div></div>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <table class="leave-table">
+      <thead><tr>
+        <th>Student</th><th>Type</th><th>Dates</th><th>Status</th><th>Actions</th>
+      </tr></thead>
+      <tbody>${filtered.map(l => `
+        <tr>
+          <td><strong>${l.student}</strong><br><span style="font-size:11px;color:var(--ink-soft)">${l.submitted}</span></td>
+          <td>${l.type}</td>
+          <td>${fmt(l.from)} → ${fmt(l.to)}</td>
+          <td>${badge(l.status)}</td>
+          <td class="action-btns">
+            <button class="btn-view" onclick="viewLeave(${l.id},'teacher')">Review</button>
+            ${l.status==='Pending' ? `<button class="btn-approve" onclick="quickAction(${l.id},'Approved')">✓</button><button class="btn-reject" onclick="quickAction(${l.id},'Rejected')">✕</button>` : ''}
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function filterLeaves(status, el) {
+  filterState = status;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderTeacherView();
+}
+
+async function quickAction(id, status) {
+
+  await updateLeave(id, status);
+
+  showToast(`Leave ${status.toLowerCase()} successfully.`, 'success');
+}
+
+async function updateLeave(id, status, comment="") {
+  await fetch(`http://127.0.0.1:5000/leave/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status, comment })
+  });
+
+  loadLeaves();
+}
+
+// ── MODAL ─────────────────────────────────────────
+function viewLeave(id, role) {
+  const l = leaves.find(x=>x.id===id);
+  if (!l) return;
+  const isTeacher = role === 'teacher';
+  const isPending = l.status === 'Pending';
+
+  document.getElementById('modal-title').textContent = l.type;
+  document.getElementById('modal-body').innerHTML = `
+    <div class="modal-grid">
+      <div class="modal-detail">
+        <div class="modal-detail-label">Student</div>
+        <div class="modal-detail-value">${l.student}</div>
+      </div>
+      <div class="modal-detail">
+        <div class="modal-detail-label">Status</div>
+        <div class="modal-detail-value">${badge(l.status)}</div>
+      </div>
+      <div class="modal-detail">
+        <div class="modal-detail-label">From</div>
+        <div class="modal-detail-value">${fmt(l.from)}</div>
+      </div>
+      <div class="modal-detail">
+        <div class="modal-detail-label">To</div>
+        <div class="modal-detail-value">${fmt(l.to)}</div>
+      </div>
+    </div>
+    <div class="modal-detail">
+      <div class="modal-detail-label">Teacher Assigned</div>
+      <div class="modal-detail-value">${l.teacher}</div>
+    </div>
+    <div class="modal-detail">
+      <div class="modal-detail-label">Reason</div>
+      <div class="modal-detail-value">${l.reason}</div>
+    </div>
+    ${l.doc ? `<div class="modal-detail">
+      <div class="modal-detail-label">Supporting Document</div>
+     <div class="modal-detail-value">
+  <a href="http://127.0.0.1:5000/uploads/${l.doc}" 
+     target="_blank"
+     class="doc-badge">
+     📄 ${l.doc}
+  </a>
+</div>
+    </div>` : ''}
+    ${l.comment ? `<div class="modal-detail">
+      <div class="modal-detail-label">Teacher's Comment</div>
+      <div class="modal-detail-value" style="background:var(--paper);padding:12px;border-radius:4px;">${l.comment}</div>
+    </div>` : ''}
+    ${isTeacher && isPending ? `
+      <textarea class="comment-area" id="modal-comment" placeholder="Add a comment (optional)…">${l.comment}</textarea>
+      <div class="modal-actions">
+        <button class="btn-approve" onclick="modalAction(${l.id},'Approved')">✓ Approve Leave</button>
+        <button class="btn-reject"  onclick="modalAction(${l.id},'Rejected')">✕ Reject Leave</button>
+      </div>` : ''}
+  `;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+async function modalAction(id, status) {
+
+  const comment =
+    (document.getElementById('modal-comment')?.value || '').trim();
+
+  await updateLeave(id, status, comment);
+
+  hideModal();
+
+  showToast(`Leave ${status.toLowerCase()} successfully.`, 'success');
+}
+
+function hideModal() { document.getElementById('modal-overlay').classList.remove('show'); }
+function closeModal(e) { if (e.target === document.getElementById('modal-overlay')) hideModal(); }
+
+// ── HELPERS ───────────────────────────────────────
+function badge(status) {
+  const cls = status === 'Pending' ? 'badge-pending' : status === 'Approved' ? 'badge-approved' : 'badge-rejected';
+  const dot = status === 'Pending' ? '●' : status === 'Approved' ? '✓' : '✕';
+  return `<span class="badge ${cls}">${dot} ${status}</span>`;
+}
+
+function fmt(d) {
+  if (!d) return '—';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+}
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  document.getElementById('toast-icon').textContent = type === 'success' ? '✓' : '✕';
+  t.className = `toast show ${type}`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+async function loadLeaves() {
+  const res = await fetch('http://127.0.0.1:5000/leaves');
+  leaves = await res.json();
+
+  if (currentUser.role === 'student') {
+    renderStudentView();
+  } else {
+    renderTeacherView();
+  }
+}
+async function updateLeave(id, status, comment = "") {
+
+  await fetch(`http://127.0.0.1:5000/leave/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      status: status,
+      comment: comment
+    })
+  });
+
+  loadLeaves();
+}
+</script>
+</body>
+</html>
